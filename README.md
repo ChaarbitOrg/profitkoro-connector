@@ -38,7 +38,11 @@ If something goes wrong, for example setup isn't finished or your store can't re
 
 ## Updating
 
-Download the new **profitkoro-connector.zip** and upload it the same way as before. When WordPress asks, choose **Replace current with uploaded**. Your settings are kept.
+When a new version is out, WordPress shows it on the **Plugins** page. Click **Update now**. Your settings are kept.
+
+To get new versions automatically, click **Enable auto-updates** next to ProfitKoro Connector on the same page.
+
+If you have version 1.7.0 or older, update by hand once: download **profitkoro-connector.zip**, upload it the same way as before and choose **Replace current with uploaded**.
 
 ## Something not working?
 

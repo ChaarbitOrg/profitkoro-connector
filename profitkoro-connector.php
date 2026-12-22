@@ -11,6 +11,7 @@
  * WC tested up to:   11.0
  * Author:            Chaarbit
  * Text Domain:       profitkoro-connector
+ * Update URI:        https://github.com/ChaarbitOrg/profitkoro-connector
  */
 
 declare( strict_types=1 );
@@ -53,12 +54,15 @@ require_once PLUGIN_PATH . 'includes/class-connection-test.php';
 require_once PLUGIN_PATH . 'includes/class-health.php';
 require_once PLUGIN_PATH . 'includes/class-integrity.php';
 require_once PLUGIN_PATH . 'includes/class-file-editor-lock.php';
+require_once PLUGIN_PATH . 'includes/class-updates.php';
 require_once PLUGIN_PATH . 'includes/class-order-events.php';
 require_once PLUGIN_PATH . 'includes/class-admin.php';
 
 add_action(
 	'plugins_loaded',
 	static function (): void {
+		Updates::init();
+
 		if ( is_admin() ) {
 			FileEditorLock::init();
 		}

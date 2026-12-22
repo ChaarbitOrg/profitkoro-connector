@@ -26,5 +26,7 @@ jobs:
         run: php tests/transmitter-test.php
       - name: Test integrity fingerprint
         run: php tests/integrity-test.php
+      - name: Test plugin updates
+        run: php tests/updates-test.php
       - name: Check admin script
         run: node --check assets/admin.js
