@@ -53,7 +53,7 @@ class Updates {
 			'name'          => 'ProfitKoro',
 			'slug'          => self::SLUG,
 			'version'       => $release['version'],
-			'author'        => 'Chaarbit',
+			'author'        => 'ProfitKoro',
 			'homepage'      => self::REPOSITORY,
 			'requires'      => $release['requires'],
 			'requires_php'  => $release['requires_php'],
