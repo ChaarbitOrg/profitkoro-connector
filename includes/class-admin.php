@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Admin {
 
-	private const PAGE_SLUG    = 'profitkoro-connector';
+	private const PAGE_SLUG    = 'profitkoro';
 	private const NONCE        = 'profitkoro_connector_save';
 	private const ORDER_NONCE  = 'profitkoro_connector_order_save';
 	private const RESET_NONCE  = 'profitkoro_connector_reset';
@@ -51,8 +51,7 @@ class Admin {
 			return;
 		}
 
-		$raw = trim( (string) wp_unslash( $_POST['profitkoro_shipment_tracking_url'] ) );
-		$new = '' !== $raw ? esc_url_raw( $raw ) : '';
+		$new = esc_url_raw( trim( (string) wp_unslash( $_POST['profitkoro_shipment_tracking_url'] ) ) );
 
 		// Reject invalid tracking links because the platform uses them to verify shipment claims.
 		if ( '' !== $new && ! wp_http_validate_url( $new ) ) {
@@ -68,8 +67,8 @@ class Admin {
 		$order->add_order_note(
 			'' !== $new
 				/* translators: %s: Courier tracking URL supplied by the merchant. */
-				? sprintf( __( 'ProfitKoro: shipment tracking set (%s).', 'profitkoro-connector' ), $new )
-				: __( 'ProfitKoro: shipment tracking cleared.', 'profitkoro-connector' )
+				? sprintf( __( 'ProfitKoro: shipment tracking set (%s).', 'profitkoro' ), $new )
+				: __( 'ProfitKoro: shipment tracking cleared.', 'profitkoro' )
 		);
 		$order->save();
 
@@ -79,8 +78,8 @@ class Admin {
 	public static function add_menu(): void {
 		add_submenu_page(
 			'woocommerce',
-			__( 'ProfitKoro', 'profitkoro-connector' ),
-			__( 'ProfitKoro', 'profitkoro-connector' ),
+			__( 'ProfitKoro', 'profitkoro' ),
+			__( 'ProfitKoro', 'profitkoro' ),
 			'manage_woocommerce',
 			self::PAGE_SLUG,
 			[ __CLASS__, 'render_page' ]
@@ -101,10 +100,10 @@ class Admin {
 			}
 			printf(
 				'<div class="notice notice-warning"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
-				esc_html__( 'ProfitKoro is not set up.', 'profitkoro-connector' ),
-				esc_html__( 'Affiliate orders from this store are not being tracked.', 'profitkoro-connector' ),
+				esc_html__( 'ProfitKoro is not set up.', 'profitkoro' ),
+				esc_html__( 'Affiliate orders from this store are not being tracked.', 'profitkoro' ),
 				esc_url( self::page_url() ),
-				esc_html__( 'Finish setup', 'profitkoro-connector' )
+				esc_html__( 'Finish setup', 'profitkoro' )
 			);
 			return;
 		}
@@ -114,29 +113,29 @@ class Admin {
 		}
 		$state = Health::state();
 		$detail = ! empty( $state['rejected'] )
-			? __( 'ProfitKoro is rejecting this store key or signing secret, so order updates are not being recorded.', 'profitkoro-connector' )
+			? __( 'ProfitKoro is rejecting this store key or signing secret, so order updates are not being recorded.', 'profitkoro' )
 			/* translators: %s: The last connection error, such as a timeout message. */
-			: sprintf( __( 'Order updates from this store are not reaching ProfitKoro. Last error: %s', 'profitkoro-connector' ), (string) ( $state['message'] ?? '' ) );
+			: sprintf( __( 'Order updates from this store are not reaching ProfitKoro. Last error: %s', 'profitkoro' ), (string) ( $state['message'] ?? '' ) );
 		printf(
 			'<div class="notice notice-error"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
-			esc_html__( 'This store cannot connect to ProfitKoro.', 'profitkoro-connector' ),
+			esc_html__( 'This store cannot connect to ProfitKoro.', 'profitkoro' ),
 			esc_html( $detail ),
 			esc_url( add_query_arg( 'setup', '1', self::page_url() ) ),
-			esc_html__( 'Run setup again', 'profitkoro-connector' )
+			esc_html__( 'Run setup again', 'profitkoro' )
 		);
 	}
 
 	public static function add_settings_link( array $links ): array {
 		array_unshift(
 			$links,
-			'<a href="' . esc_url( self::page_url() ) . '">' . esc_html__( 'Settings', 'profitkoro-connector' ) . '</a>'
+			'<a href="' . esc_url( self::page_url() ) . '">' . esc_html__( 'Settings', 'profitkoro' ) . '</a>'
 		);
 		return $links;
 	}
 
 	public static function handle_save(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Insufficient permissions.', 'profitkoro-connector' ) );
+			wp_die( esc_html__( 'Insufficient permissions.', 'profitkoro' ) );
 		}
 		check_admin_referer( self::NONCE );
 
@@ -163,7 +162,7 @@ class Admin {
 
 	public static function handle_reset(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'Insufficient permissions.', 'profitkoro-connector' ) );
+			wp_die( esc_html__( 'Insufficient permissions.', 'profitkoro' ) );
 		}
 		check_admin_referer( self::RESET_NONCE );
 		if ( self::RESET_WORD !== sanitize_text_field( wp_unslash( $_POST['confirm'] ?? '' ) ) ) {
@@ -194,11 +193,11 @@ class Admin {
 		if ( 'woocommerce_page_' . self::PAGE_SLUG !== $hook ) {
 			return;
 		}
-		wp_enqueue_style( 'profitkoro-connector-admin', plugins_url( 'assets/admin.css', PLUGIN_FILE ), [], VERSION );
-		wp_enqueue_script( 'profitkoro-connector-admin', plugins_url( 'assets/admin.js', PLUGIN_FILE ), [], VERSION, true );
-		wp_localize_script( 'profitkoro-connector-admin', 'ProfitKoroConnector', [
-			'show' => __( 'Show', 'profitkoro-connector' ),
-			'hide' => __( 'Hide', 'profitkoro-connector' ),
+		wp_enqueue_style( 'profitkoro-admin', plugins_url( 'assets/admin.css', PLUGIN_FILE ), [], VERSION );
+		wp_enqueue_script( 'profitkoro-admin', plugins_url( 'assets/admin.js', PLUGIN_FILE ), [], VERSION, true );
+		wp_localize_script( 'profitkoro-admin', 'ProfitKoroConnector', [
+			'show' => __( 'Show', 'profitkoro' ),
+			'hide' => __( 'Hide', 'profitkoro' ),
 		] );
 	}
 
@@ -208,7 +207,7 @@ class Admin {
 		$tab = sanitize_key( $_GET['tab'] ?? 'overview' );
 		?>
 		<div class="wrap pk">
-			<h1><?php esc_html_e( 'ProfitKoro', 'profitkoro-connector' ); ?></h1>
+			<h1><?php esc_html_e( 'ProfitKoro', 'profitkoro' ); ?></h1>
 			<hr class="wp-header-end" />
 			<?php
 			if ( $verified && isset( $_GET['connected'] ) ) {
@@ -226,9 +225,9 @@ class Admin {
 
 	private static function render_onboarding( string $screen ): void {
 		$steps = [
-			'connect' => __( 'Configure', 'profitkoro-connector' ),
-			'verify'  => __( 'Verify', 'profitkoro-connector' ),
-			'done'    => __( 'Ready', 'profitkoro-connector' ),
+			'connect' => __( 'Configure', 'profitkoro' ),
+			'verify'  => __( 'Verify', 'profitkoro' ),
+			'done'    => __( 'Ready', 'profitkoro' ),
 		];
 		$failed = get_transient( self::setup_error_key() );
 		delete_transient( self::setup_error_key() );
@@ -253,8 +252,8 @@ class Admin {
 
 			<div class="pk-stage">
 				<section class="pk-screen" data-screen-name="connect" aria-labelledby="pk-connect-title">
-					<h2 class="pk-title" id="pk-connect-title" tabindex="-1"><?php esc_html_e( 'Connect your store', 'profitkoro-connector' ); ?></h2>
-					<p class="pk-lead"><?php esc_html_e( 'Paste the store key and signing secret from your ProfitKoro merchant panel.', 'profitkoro-connector' ); ?></p>
+					<h2 class="pk-title" id="pk-connect-title" tabindex="-1"><?php esc_html_e( 'Connect your store', 'profitkoro' ); ?></h2>
+					<p class="pk-lead"><?php esc_html_e( 'Paste the store key and signing secret from your ProfitKoro merchant panel.', 'profitkoro' ); ?></p>
 					<?php if ( '' !== $error ) : ?>
 						<div class="pk-alert" role="alert"><?php echo esc_html( $error ); ?></div>
 					<?php endif; ?>
@@ -262,26 +261,26 @@ class Admin {
 						<input type="hidden" name="action" value="profitkoro_connector_save" />
 						<?php wp_nonce_field( self::NONCE ); ?>
 						<div class="pk-field">
-							<label for="store_key"><?php esc_html_e( 'Store key', 'profitkoro-connector' ); ?></label>
+							<label for="store_key"><?php esc_html_e( 'Store key', 'profitkoro' ); ?></label>
 							<input name="store_key" id="store_key" type="text" required autocomplete="off" spellcheck="false"
 								value="<?php echo esc_attr( $store_key ); ?>" />
 						</div>
 						<div class="pk-field">
-							<label for="secret"><?php esc_html_e( 'Signing secret', 'profitkoro-connector' ); ?></label>
+							<label for="secret"><?php esc_html_e( 'Signing secret', 'profitkoro' ); ?></label>
 							<input name="secret" id="secret" type="password" autocomplete="new-password" spellcheck="false"
-								<?php echo $has_secret ? 'placeholder="' . esc_attr__( 'Saved — leave blank to keep', 'profitkoro-connector' ) . '"' : 'required'; ?> />
+								<?php echo $has_secret ? 'placeholder="' . esc_attr__( 'Saved — leave blank to keep', 'profitkoro' ) . '"' : 'required'; ?> />
 						</div>
-						<button type="submit" class="button button-primary pk-button"><?php esc_html_e( 'Continue', 'profitkoro-connector' ); ?></button>
+						<button type="submit" class="button button-primary pk-button"><?php esc_html_e( 'Continue', 'profitkoro' ); ?></button>
 						<?php if ( $rerun ) : ?>
-							<a class="pk-back" href="<?php echo esc_url( add_query_arg( 'tab', 'settings', self::page_url() ) ); ?>"><?php esc_html_e( 'Cancel', 'profitkoro-connector' ); ?></a>
+							<a class="pk-back" href="<?php echo esc_url( add_query_arg( 'tab', 'settings', self::page_url() ) ); ?>"><?php esc_html_e( 'Cancel', 'profitkoro' ); ?></a>
 						<?php endif; ?>
 					</form>
 				</section>
 
 				<section class="pk-screen pk-verify" data-screen-name="verify" aria-labelledby="pk-verify-title">
 					<span class="pk-spinner" aria-hidden="true"></span>
-					<h2 class="pk-title" id="pk-verify-title" tabindex="-1"><?php esc_html_e( 'Checking your credentials', 'profitkoro-connector' ); ?></h2>
-					<p class="pk-lead"><?php esc_html_e( 'This takes a few seconds.', 'profitkoro-connector' ); ?></p>
+					<h2 class="pk-title" id="pk-verify-title" tabindex="-1"><?php esc_html_e( 'Checking your credentials', 'profitkoro' ); ?></h2>
+					<p class="pk-lead"><?php esc_html_e( 'This takes a few seconds.', 'profitkoro' ); ?></p>
 				</section>
 
 				<section class="pk-screen pk-done" data-screen-name="done" aria-labelledby="pk-done-title">
@@ -289,9 +288,9 @@ class Admin {
 						<circle class="pk-done__ring" cx="28" cy="28" r="26" />
 						<path class="pk-done__tick" d="M17 29l7.5 7.5L39.5 21" />
 					</svg>
-					<h2 class="pk-title" id="pk-done-title" tabindex="-1"><?php esc_html_e( 'Congratulations!', 'profitkoro-connector' ); ?></h2>
-					<p class="pk-lead"><?php esc_html_e( 'Your store is connected. Affiliate orders, refunds and shipment updates now sync automatically.', 'profitkoro-connector' ); ?></p>
-					<a class="button button-primary pk-button" href="<?php echo esc_url( self::page_url() ); ?>"><?php esc_html_e( 'Finish', 'profitkoro-connector' ); ?></a>
+					<h2 class="pk-title" id="pk-done-title" tabindex="-1"><?php esc_html_e( 'Congratulations!', 'profitkoro' ); ?></h2>
+					<p class="pk-lead"><?php esc_html_e( 'Your store is connected. Affiliate orders, refunds and shipment updates now sync automatically.', 'profitkoro' ); ?></p>
+					<a class="button button-primary pk-button" href="<?php echo esc_url( self::page_url() ); ?>"><?php esc_html_e( 'Finish', 'profitkoro' ); ?></a>
 				</section>
 			</div>
 		</div>
@@ -300,11 +299,11 @@ class Admin {
 
 	private static function render_tabs( string $active ): void {
 		$tabs = [
-			'overview' => __( 'Overview', 'profitkoro-connector' ),
-			'settings' => __( 'Settings', 'profitkoro-connector' ),
+			'overview' => __( 'Overview', 'profitkoro' ),
+			'settings' => __( 'Settings', 'profitkoro' ),
 		];
 		?>
-		<nav class="pk-tabs" aria-label="<?php esc_attr_e( 'ProfitKoro sections', 'profitkoro-connector' ); ?>">
+		<nav class="pk-tabs" aria-label="<?php esc_attr_e( 'ProfitKoro sections', 'profitkoro' ); ?>">
 			<?php foreach ( $tabs as $key => $label ) : ?>
 				<a href="<?php echo esc_url( add_query_arg( 'tab', $key, self::page_url() ) ); ?>" <?php echo $key === $active ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
 			<?php endforeach; ?>
@@ -337,22 +336,22 @@ class Admin {
 		<section class="pk-card" id="pk-clicks">
 			<header class="pk-card__head">
 				<div>
-					<h2 class="pk-card__title"><?php esc_html_e( 'Recent clicks', 'profitkoro-connector' ); ?></h2>
-					<p class="pk-card__sub"><?php esc_html_e( 'Visitors who arrived through a ProfitKoro affiliate link.', 'profitkoro-connector' ); ?></p>
+					<h2 class="pk-card__title"><?php esc_html_e( 'Recent clicks', 'profitkoro' ); ?></h2>
+					<p class="pk-card__sub"><?php esc_html_e( 'Visitors who arrived through a ProfitKoro affiliate link.', 'profitkoro' ); ?></p>
 				</div>
 				<?php self::render_status_badge(); ?>
 			</header>
 			<?php if ( empty( $clicks ) ) : ?>
 				<div class="pk-empty">
-					<p class="pk-empty__title"><?php esc_html_e( 'No clicks yet', 'profitkoro-connector' ); ?></p>
-					<p><?php esc_html_e( 'When someone opens your store from a ProfitKoro affiliate link, the visit shows up here.', 'profitkoro-connector' ); ?></p>
+					<p class="pk-empty__title"><?php esc_html_e( 'No clicks yet', 'profitkoro' ); ?></p>
+					<p><?php esc_html_e( 'When someone opens your store from a ProfitKoro affiliate link, the visit shows up here.', 'profitkoro' ); ?></p>
 				</div>
 			<?php else : ?>
 				<table class="pk-table">
 					<thead><tr>
-						<th scope="col"><?php esc_html_e( 'Time', 'profitkoro-connector' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Landing page', 'profitkoro-connector' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Order', 'profitkoro-connector' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Time', 'profitkoro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Landing page', 'profitkoro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Order', 'profitkoro' ); ?></th>
 					</tr></thead>
 					<tbody>
 					<?php foreach ( $clicks as $click ) : ?>
@@ -378,22 +377,22 @@ class Admin {
 		<section class="pk-card" id="pk-events">
 			<header class="pk-card__head">
 				<div>
-					<h2 class="pk-card__title"><?php esc_html_e( 'Sent events', 'profitkoro-connector' ); ?></h2>
-					<p class="pk-card__sub"><?php esc_html_e( 'Order updates this store sent to ProfitKoro.', 'profitkoro-connector' ); ?></p>
+					<h2 class="pk-card__title"><?php esc_html_e( 'Sent events', 'profitkoro' ); ?></h2>
+					<p class="pk-card__sub"><?php esc_html_e( 'Order updates this store sent to ProfitKoro.', 'profitkoro' ); ?></p>
 				</div>
 			</header>
 			<?php if ( empty( $events ) ) : ?>
 				<div class="pk-empty">
-					<p class="pk-empty__title"><?php esc_html_e( 'Nothing sent yet', 'profitkoro-connector' ); ?></p>
-					<p><?php esc_html_e( 'Orders that came through an affiliate link are sent automatically and listed here.', 'profitkoro-connector' ); ?></p>
+					<p class="pk-empty__title"><?php esc_html_e( 'Nothing sent yet', 'profitkoro' ); ?></p>
+					<p><?php esc_html_e( 'Orders that came through an affiliate link are sent automatically and listed here.', 'profitkoro' ); ?></p>
 				</div>
 			<?php else : ?>
 				<table class="pk-table">
 					<thead><tr>
-						<th scope="col"><?php esc_html_e( 'Time', 'profitkoro-connector' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Event', 'profitkoro-connector' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Order', 'profitkoro-connector' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Result', 'profitkoro-connector' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Time', 'profitkoro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Event', 'profitkoro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Order', 'profitkoro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Result', 'profitkoro' ); ?></th>
 					</tr></thead>
 					<tbody>
 					<?php foreach ( $events as $event ) : ?>
@@ -420,10 +419,10 @@ class Admin {
 
 	private static function render_status_badge(): void {
 		if ( Health::is_failing() ) {
-			echo '<span class="pk-badge pk-badge--error">' . esc_html__( 'Connection problem', 'profitkoro-connector' ) . '</span>';
+			echo '<span class="pk-badge pk-badge--error">' . esc_html__( 'Connection problem', 'profitkoro' ) . '</span>';
 			return;
 		}
-		echo '<span class="pk-badge">' . esc_html__( 'Connected', 'profitkoro-connector' ) . '</span>';
+		echo '<span class="pk-badge">' . esc_html__( 'Connected', 'profitkoro' ) . '</span>';
 	}
 
 	private static function current_page( string $param ): int {
@@ -438,23 +437,23 @@ class Admin {
 		}
 		$link = static fn( int $target ): string => add_query_arg( $param, $target, remove_query_arg( $param ) ) . '#' . $anchor;
 		?>
-		<nav class="pk-pager" aria-label="<?php esc_attr_e( 'Pages', 'profitkoro-connector' ); ?>">
+		<nav class="pk-pager" aria-label="<?php esc_attr_e( 'Pages', 'profitkoro' ); ?>">
 			<span class="pk-pager__count">
 				<?php
 				/* translators: 1: Current page number, 2: Total number of pages. */
-				echo esc_html( sprintf( __( 'Page %1$d of %2$d', 'profitkoro-connector' ), $page, $pages ) );
+				echo esc_html( sprintf( __( 'Page %1$d of %2$d', 'profitkoro' ), $page, $pages ) );
 				?>
 			</span>
 			<span class="pk-pager__links">
 				<?php if ( $page > 1 ) : ?>
-					<a class="button" href="<?php echo esc_url( $link( $page - 1 ) ); ?>"><?php esc_html_e( 'Newer', 'profitkoro-connector' ); ?></a>
+					<a class="button" href="<?php echo esc_url( $link( $page - 1 ) ); ?>"><?php esc_html_e( 'Newer', 'profitkoro' ); ?></a>
 				<?php else : ?>
-					<span class="button" aria-disabled="true"><?php esc_html_e( 'Newer', 'profitkoro-connector' ); ?></span>
+					<span class="button" aria-disabled="true"><?php esc_html_e( 'Newer', 'profitkoro' ); ?></span>
 				<?php endif; ?>
 				<?php if ( $page < $pages ) : ?>
-					<a class="button" href="<?php echo esc_url( $link( $page + 1 ) ); ?>"><?php esc_html_e( 'Older', 'profitkoro-connector' ); ?></a>
+					<a class="button" href="<?php echo esc_url( $link( $page + 1 ) ); ?>"><?php esc_html_e( 'Older', 'profitkoro' ); ?></a>
 				<?php else : ?>
-					<span class="button" aria-disabled="true"><?php esc_html_e( 'Older', 'profitkoro-connector' ); ?></span>
+					<span class="button" aria-disabled="true"><?php esc_html_e( 'Older', 'profitkoro' ); ?></span>
 				<?php endif; ?>
 			</span>
 		</nav>
@@ -476,10 +475,10 @@ class Admin {
 
 	private static function event_label( string $type ): string {
 		$labels = [
-			'order.created'         => __( 'Order placed', 'profitkoro-connector' ),
-			'order.status_changed'  => __( 'Status changed', 'profitkoro-connector' ),
-			'order.refunded'        => __( 'Refund', 'profitkoro-connector' ),
-			'order.shipment_linked' => __( 'Tracking added', 'profitkoro-connector' ),
+			'order.created'         => __( 'Order placed', 'profitkoro' ),
+			'order.status_changed'  => __( 'Status changed', 'profitkoro' ),
+			'order.refunded'        => __( 'Refund', 'profitkoro' ),
+			'order.shipment_linked' => __( 'Tracking added', 'profitkoro' ),
 		];
 		return $labels[ $type ] ?? $type;
 	}
@@ -487,12 +486,12 @@ class Admin {
 	/** @return array{0: string, 1: string} */
 	private static function event_result( int $http_code ): array {
 		if ( $http_code >= 200 && $http_code < 300 ) {
-			return [ __( 'Delivered', 'profitkoro-connector' ), 'success' ];
+			return [ __( 'Delivered', 'profitkoro' ), 'success' ];
 		}
 		if ( $http_code >= 400 && $http_code < 500 ) {
-			return [ __( 'Rejected', 'profitkoro-connector' ), 'error' ];
+			return [ __( 'Rejected', 'profitkoro' ), 'error' ];
 		}
-		return [ __( 'Not delivered', 'profitkoro-connector' ), 'warning' ];
+		return [ __( 'Not delivered', 'profitkoro' ), 'warning' ];
 	}
 
 	/**
@@ -530,37 +529,37 @@ class Admin {
 		<div class="pk-stack">
 			<section class="pk-card">
 				<header class="pk-card__head">
-					<h2 class="pk-card__title"><?php esc_html_e( 'Store connection', 'profitkoro-connector' ); ?></h2>
+					<h2 class="pk-card__title"><?php esc_html_e( 'Store connection', 'profitkoro' ); ?></h2>
 					<?php self::render_status_badge(); ?>
 				</header>
 				<div class="pk-field">
-					<label for="pk-store-key"><?php esc_html_e( 'Store key', 'profitkoro-connector' ); ?></label>
+					<label for="pk-store-key"><?php esc_html_e( 'Store key', 'profitkoro' ); ?></label>
 					<input id="pk-store-key" type="text" readonly spellcheck="false" value="<?php echo esc_attr( Settings::store_key() ); ?>" />
 				</div>
 				<div class="pk-field">
-					<label for="pk-secret"><?php esc_html_e( 'Signing secret', 'profitkoro-connector' ); ?></label>
+					<label for="pk-secret"><?php esc_html_e( 'Signing secret', 'profitkoro' ); ?></label>
 					<div class="pk-reveal">
 						<input id="pk-secret" type="password" readonly autocomplete="off" spellcheck="false" value="<?php echo esc_attr( Settings::secret() ); ?>" />
-						<button type="button" class="button" data-reveal="pk-secret" aria-controls="pk-secret"><?php esc_html_e( 'Show', 'profitkoro-connector' ); ?></button>
+						<button type="button" class="button" data-reveal="pk-secret" aria-controls="pk-secret"><?php esc_html_e( 'Show', 'profitkoro' ); ?></button>
 					</div>
 				</div>
 			</section>
 
 			<section class="pk-card">
-				<h2 class="pk-card__title pk-card__title--spaced"><?php esc_html_e( 'Setup', 'profitkoro-connector' ); ?></h2>
+				<h2 class="pk-card__title pk-card__title--spaced"><?php esc_html_e( 'Setup', 'profitkoro' ); ?></h2>
 				<div class="pk-row">
 					<div>
-						<p class="pk-row__title"><?php esc_html_e( 'Run setup again', 'profitkoro-connector' ); ?></p>
-						<p class="pk-row__text"><?php esc_html_e( 'Connect a different store or replace your credentials. The current connection keeps working until the new one is verified.', 'profitkoro-connector' ); ?></p>
+						<p class="pk-row__title"><?php esc_html_e( 'Run setup again', 'profitkoro' ); ?></p>
+						<p class="pk-row__text"><?php esc_html_e( 'Connect a different store or replace your credentials. The current connection keeps working until the new one is verified.', 'profitkoro' ); ?></p>
 					</div>
-					<a class="button" href="<?php echo esc_url( add_query_arg( 'setup', '1', self::page_url() ) ); ?>"><?php esc_html_e( 'Run setup', 'profitkoro-connector' ); ?></a>
+					<a class="button" href="<?php echo esc_url( add_query_arg( 'setup', '1', self::page_url() ) ); ?>"><?php esc_html_e( 'Run setup', 'profitkoro' ); ?></a>
 				</div>
 				<div class="pk-row">
 					<div>
-						<p class="pk-row__title"><?php esc_html_e( 'Reset plugin', 'profitkoro-connector' ); ?></p>
-						<p class="pk-row__text"><?php esc_html_e( 'Remove the saved credentials and history from this site. Orders stop syncing until you connect again.', 'profitkoro-connector' ); ?></p>
+						<p class="pk-row__title"><?php esc_html_e( 'Reset plugin', 'profitkoro' ); ?></p>
+						<p class="pk-row__text"><?php esc_html_e( 'Remove the saved credentials and history from this site. Orders stop syncing until you connect again.', 'profitkoro' ); ?></p>
 					</div>
-					<button type="button" class="button pk-button-danger-outline" data-dialog="pk-reset-dialog"><?php esc_html_e( 'Reset plugin', 'profitkoro-connector' ); ?></button>
+					<button type="button" class="button pk-button-danger-outline" data-dialog="pk-reset-dialog"><?php esc_html_e( 'Reset plugin', 'profitkoro' ); ?></button>
 				</div>
 			</section>
 
@@ -570,25 +569,25 @@ class Admin {
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="profitkoro_connector_reset" />
 				<?php wp_nonce_field( self::RESET_NONCE ); ?>
-				<h2 class="pk-dialog__title" id="pk-reset-title"><?php esc_html_e( 'Reset the plugin?', 'profitkoro-connector' ); ?></h2>
+				<h2 class="pk-dialog__title" id="pk-reset-title"><?php esc_html_e( 'Reset the plugin?', 'profitkoro' ); ?></h2>
 				<ul class="pk-dialog__list">
-					<li><?php esc_html_e( 'The store key and signing secret are removed from this site.', 'profitkoro-connector' ); ?></li>
-					<li><?php esc_html_e( 'New orders will not sync with ProfitKoro until you connect again.', 'profitkoro-connector' ); ?></li>
-					<li><?php esc_html_e( 'The click and sent event history is deleted.', 'profitkoro-connector' ); ?></li>
+					<li><?php esc_html_e( 'The store key and signing secret are removed from this site.', 'profitkoro' ); ?></li>
+					<li><?php esc_html_e( 'New orders will not sync with ProfitKoro until you connect again.', 'profitkoro' ); ?></li>
+					<li><?php esc_html_e( 'The click and sent event history is deleted.', 'profitkoro' ); ?></li>
 				</ul>
 				<div class="pk-field">
 					<label for="pk-reset-confirm">
 						<?php
 						/* translators: %s: The word the merchant must type to confirm the reset. */
-						printf( esc_html__( 'Type %s to confirm', 'profitkoro-connector' ), '<strong>' . esc_html( self::RESET_WORD ) . '</strong>' );
+						printf( esc_html__( 'Type %s to confirm', 'profitkoro' ), '<strong>' . esc_html( self::RESET_WORD ) . '</strong>' );
 						?>
 					</label>
 					<input id="pk-reset-confirm" name="confirm" type="text" autocomplete="off" spellcheck="false" required
 						pattern="<?php echo esc_attr( self::RESET_WORD ); ?>" data-confirm-word="<?php echo esc_attr( self::RESET_WORD ); ?>" />
 				</div>
 				<div class="pk-dialog__actions">
-					<button type="button" class="button" data-dialog-close autofocus><?php esc_html_e( 'Cancel', 'profitkoro-connector' ); ?></button>
-					<button type="submit" class="button pk-button-danger" disabled><?php esc_html_e( 'Reset plugin', 'profitkoro-connector' ); ?></button>
+					<button type="button" class="button" data-dialog-close autofocus><?php esc_html_e( 'Cancel', 'profitkoro' ); ?></button>
+					<button type="submit" class="button pk-button-danger" disabled><?php esc_html_e( 'Reset plugin', 'profitkoro' ); ?></button>
 				</div>
 			</form>
 		</dialog>
@@ -603,8 +602,8 @@ class Admin {
 				: 'shop_order';
 
 		add_meta_box(
-			'profitkoro-connector-attribution',
-			__( 'ProfitKoro Attribution', 'profitkoro-connector' ),
+			'profitkoro-attribution',
+			__( 'ProfitKoro Attribution', 'profitkoro' ),
 			[ __CLASS__, 'render_order_meta_box' ],
 			$screen,
 			'side',
@@ -622,16 +621,16 @@ class Admin {
 		$missing = (string) $order->get_meta( Settings::META_CLICK_MISSING );
 		$status  = (string) $order->get_meta( Settings::META_LAST_STATUS );
 
-		echo '<p><strong>' . esc_html__( 'Click ID', 'profitkoro-connector' ) . ':</strong><br />';
+		echo '<p><strong>' . esc_html__( 'Click ID', 'profitkoro' ) . ':</strong><br />';
 		if ( '' !== $click ) {
 			echo '<code>' . esc_html( $click ) . '</code>';
 		} else {
-			echo '<em>' . esc_html( $missing !== '' ? $missing : __( 'none', 'profitkoro-connector' ) ) . '</em>';
+			echo '<em>' . esc_html( $missing !== '' ? $missing : __( 'none', 'profitkoro' ) ) . '</em>';
 		}
 		echo '</p>';
 
-		echo '<p><strong>' . esc_html__( 'Sync status', 'profitkoro-connector' ) . ':</strong><br />'
-			. esc_html( '' !== $status ? $status : __( 'not sent', 'profitkoro-connector' ) ) . '</p>';
+		echo '<p><strong>' . esc_html__( 'Sync status', 'profitkoro' ) . ':</strong><br />'
+			. esc_html( '' !== $status ? $status : __( 'not sent', 'profitkoro' ) ) . '</p>';
 
 		self::render_tracking_field( $order );
 
@@ -640,7 +639,7 @@ class Admin {
 	// Hide tracking for digital orders because they have no shipment to link.
 	private static function render_tracking_field( WC_Order $order ): void {
 		if ( ! self::order_requires_shipping( $order ) ) {
-			echo '<p><em>' . esc_html__( 'Digital order — no shipment needed.', 'profitkoro-connector' ) . '</em></p>';
+			echo '<p><em>' . esc_html__( 'Digital order — no shipment needed.', 'profitkoro' ) . '</em></p>';
 			return;
 		}
 
@@ -648,7 +647,7 @@ class Admin {
 		wp_nonce_field( self::ORDER_NONCE, 'profitkoro_order_nonce' );
 
 		echo '<p><label for="profitkoro_shipment_tracking_url"><strong>'
-			. esc_html__( 'Courier tracking URL', 'profitkoro-connector' )
+			. esc_html__( 'Courier tracking URL', 'profitkoro' )
 			. '</strong></label><br />';
 		echo '<input type="url" id="profitkoro_shipment_tracking_url" name="profitkoro_shipment_tracking_url" '
 			. 'class="widefat" placeholder="https://courier.example/track/ABC123" value="'
@@ -657,7 +656,7 @@ class Admin {
 
 		if ( '' === $url ) {
 			echo '<p class="description">'
-				. esc_html__( 'Add a courier tracking link to keep shipment details in sync with ProfitKoro.', 'profitkoro-connector' )
+				. esc_html__( 'Add a courier tracking link to keep shipment details in sync with ProfitKoro.', 'profitkoro' )
 				. '</p>';
 		}
 	}

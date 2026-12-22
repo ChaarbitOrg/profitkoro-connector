@@ -49,7 +49,7 @@ $wpdb = new class() {
 
 	public function get_var( array $values ): ?int {
 		foreach ( array_reverse( $this->rows, true ) as $id => $row ) {
-			if ( $row['event_id'] === $values[0] ) {
+			if ( $row['event_id'] === $values[1] ) {
 				return $id;
 			}
 		}
@@ -169,7 +169,7 @@ function as_get_scheduled_actions( array $query ): array {
 	return [ 501 => $action, 502 => $action ];
 }
 
-require dirname( __DIR__ ) . '/profitkoro-connector.php';
+require dirname( __DIR__ ) . '/profitkoro.php';
 
 $payload = [ 'event_id' => 'evt-1', 'event_type' => 'order.status_changed', 'merchant_order_id' => '7' ];
 

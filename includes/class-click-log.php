@@ -40,11 +40,11 @@ class ClickLog {
 		global $wpdb;
 		$table = self::table();
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
 		// Reloading the landing page repeats the click ID; only the first visit is kept.
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT IGNORE INTO {$table} (click_id, landing_path, created_at) VALUES (%s, %s, %s)",
+				'INSERT IGNORE INTO %i (click_id, landing_path, created_at) VALUES (%s, %s, %s)',
+				$table,
 				$click_id,
 				mb_substr( $landing_path, 0, 255 ),
 				current_time( 'mysql', true )
@@ -53,11 +53,11 @@ class ClickLog {
 		// Clicks older than the attribution cookie can no longer lead to an order.
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM {$table} WHERE created_at < %s",
+				'DELETE FROM %i WHERE created_at < %s',
+				$table,
 				gmdate( 'Y-m-d H:i:s', time() - Settings::cookie_days() * DAY_IN_SECONDS )
 			)
 		);
-		// phpcs:enable
 	}
 
 	public static function delete_excess(): void {
@@ -67,22 +67,16 @@ class ClickLog {
 	/** @return array<int, object> */
 	public static function recent( int $limit = 20, int $offset = 0 ): array {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", $limit, $offset ) );
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d', self::table(), $limit, $offset ) );
 	}
 
 	public static function count(): int {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::table() ) );
 	}
 
 	public static function clear(): void {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		$wpdb->query( "DELETE FROM {$table}" );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table() ) );
 	}
 }

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Updates {
 
-	private const SLUG       = 'profitkoro-connector';
+	private const SLUG       = 'profitkoro';
 	private const REPOSITORY = 'https://github.com/ChaarbitOrg/profitkoro-connector';
 	private const RAW_FILES  = 'https://raw.githubusercontent.com/ChaarbitOrg/profitkoro-connector';
 
@@ -46,7 +46,7 @@ class Updates {
 
 		$release = self::latest_release();
 		if ( null === $release ) {
-			return new \WP_Error( 'profitkoro_connector_details', __( 'GitHub could not be reached. Please try again later.', 'profitkoro-connector' ) );
+			return new \WP_Error( 'profitkoro_connector_details', __( 'GitHub could not be reached. Please try again later.', 'profitkoro' ) );
 		}
 
 		return (object) [
@@ -62,7 +62,7 @@ class Updates {
 				'changelog' => sprintf(
 					'<p><a href="%s" target="_blank">%s</a></p>',
 					esc_url( self::REPOSITORY . '/releases/tag/v' . $release['version'] ),
-					esc_html__( 'See what changed in this version', 'profitkoro-connector' )
+					esc_html__( 'See what changed in this version', 'profitkoro' )
 				),
 			],
 		];
@@ -78,7 +78,7 @@ class Updates {
 		}
 		$version = $match[1];
 
-		$response = wp_remote_get( self::RAW_FILES . "/v{$version}/profitkoro-connector.php", [ 'timeout' => 10 ] );
+		$response = wp_remote_get( self::RAW_FILES . "/v{$version}/profitkoro.php", [ 'timeout' => 10 ] );
 		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			return null;
 		}
@@ -96,6 +96,6 @@ class Updates {
 	}
 
 	private static function package_url( string $version ): string {
-		return self::REPOSITORY . "/releases/download/v{$version}/profitkoro-connector.zip";
+		return self::REPOSITORY . "/releases/download/v{$version}/profitkoro.zip";
 	}
 }

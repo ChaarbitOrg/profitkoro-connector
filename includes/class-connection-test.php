@@ -17,7 +17,7 @@ class ConnectionTest {
 	// Credentials are checked before they are saved, so a rejected pair never replaces a working one.
 	public static function verify( string $store_key, string $secret ): bool|WP_Error {
 		if ( '' === $store_key || '' === $secret ) {
-			return new WP_Error( 'missing_credentials', __( 'Enter both the store key and the signing secret.', 'profitkoro-connector' ) );
+			return new WP_Error( 'missing_credentials', __( 'Enter both the store key and the signing secret.', 'profitkoro' ) );
 		}
 
 		$event_id = wp_generate_uuid4();
@@ -47,7 +47,7 @@ class ConnectionTest {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return new WP_Error( 'unreachable', __( 'ProfitKoro could not be reached. Check your server connection and try again.', 'profitkoro-connector' ) );
+			return new WP_Error( 'unreachable', __( 'ProfitKoro could not be reached. Check your server connection and try again.', 'profitkoro' ) );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
@@ -61,9 +61,9 @@ class ConnectionTest {
 		}
 
 		if ( 401 === $code ) {
-			return new WP_Error( self::REJECTED, __( 'ProfitKoro rejected this store key or signing secret. Copy both again from your merchant panel and check that your server clock is correct.', 'profitkoro-connector' ) );
+			return new WP_Error( self::REJECTED, __( 'ProfitKoro rejected this store key or signing secret. Copy both again from your merchant panel and check that your server clock is correct.', 'profitkoro' ) );
 		}
-		return new WP_Error( 'test_rejected', __( 'ProfitKoro did not accept the connection. Please try again or contact support.', 'profitkoro-connector' ) );
+		return new WP_Error( 'test_rejected', __( 'ProfitKoro did not accept the connection. Please try again or contact support.', 'profitkoro' ) );
 	}
 
 	public static function connect( string $store_key, string $secret ): bool|WP_Error {

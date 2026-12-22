@@ -109,7 +109,7 @@ function wp_remote_retrieve_body( array $response ): string {
 	return $response['body'];
 }
 
-require dirname( __DIR__ ) . '/profitkoro-connector.php';
+require dirname( __DIR__ ) . '/profitkoro.php';
 
 check( is_wp_error( ConnectionTest::connect( '', '' ) ), 'Empty credentials cannot pass setup.' );
 

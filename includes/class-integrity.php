@@ -16,7 +16,7 @@ class Integrity {
 
 	public static function fingerprint( string $root ): string {
 		$root  = rtrim( str_replace( '\\', '/', $root ), '/' ) . '/';
-		$files = [ 'profitkoro-connector.php' ];
+		$files = [ 'profitkoro.php' ];
 		foreach ( [ 'includes', 'assets' ] as $dir ) {
 			if ( ! is_dir( $root . $dir ) ) {
 				continue;

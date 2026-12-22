@@ -72,7 +72,7 @@ class OrderEvents {
 			$order->add_order_note(
 				sprintf(
 					/* translators: %s: Affiliate click ID recorded on the order. */
-					__( 'ProfitKoro: affiliate click captured (%s).', 'profitkoro-connector' ),
+					__( 'ProfitKoro: affiliate click captured (%s).', 'profitkoro' ),
 					$token
 				)
 			);

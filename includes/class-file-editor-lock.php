@@ -44,7 +44,7 @@ class FileEditorLock {
 			wp_send_json_error(
 				[
 					'code'    => 'profitkoro_connector_locked',
-					'message' => __( 'ProfitKoro plugin files cannot be edited.', 'profitkoro-connector' ),
+					'message' => __( 'ProfitKoro plugin files cannot be edited.', 'profitkoro' ),
 				],
 				403
 			);
@@ -53,7 +53,7 @@ class FileEditorLock {
 
 	private static function refuse_page(): void {
 		wp_die(
-			esc_html__( 'ProfitKoro plugin files cannot be edited.', 'profitkoro-connector' ),
+			esc_html__( 'ProfitKoro plugin files cannot be edited.', 'profitkoro' ),
 			'',
 			[
 				'response'  => 403,
@@ -68,7 +68,6 @@ class FileEditorLock {
 
 	private static function request_value( string $key ): string {
 		// phpcs:ignore WordPress.Security.NonceVerification -- Only read to refuse the request.
-		$value = $_REQUEST[ $key ] ?? '';
-		return is_string( $value ) ? wp_unslash( $value ) : '';
+		return isset( $_REQUEST[ $key ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ $key ] ) ) : '';
 	}
 }

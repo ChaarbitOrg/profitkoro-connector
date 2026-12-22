@@ -69,8 +69,7 @@ class Logger {
 
 		// A retry replaces the result of the previous try, so three days of retries stay one entry.
 		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		$previous = '' === $event_id ? null : $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE event_id = %s ORDER BY id DESC LIMIT 1", $event_id ) );
+		$previous = '' === $event_id ? null : $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE event_id = %s ORDER BY id DESC LIMIT 1', $table, $event_id ) );
 		if ( $previous ) {
 			$wpdb->update( $table, $row, [ 'id' => (int) $previous ], $formats, [ '%d' ] );
 			return;
@@ -81,41 +80,32 @@ class Logger {
 	public static function delete_old(): void {
 		global $wpdb;
 		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created_at < %s", gmdate( 'Y-m-d H:i:s', time() - self::KEEP_DAYS * DAY_IN_SECONDS ) ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $table, gmdate( 'Y-m-d H:i:s', time() - self::KEEP_DAYS * DAY_IN_SECONDS ) ) );
 		self::keep_newest( $table, self::MAX_ROWS );
 	}
 
 	// Counts rows instead of measuring the table, because databases do not report freed space after a delete.
 	public static function keep_newest( string $table, int $max_rows ): void {
 		global $wpdb;
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Callers pass this plugin's own table names.
-		$newest_excess = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} ORDER BY id DESC LIMIT 1 OFFSET %d", $max_rows ) );
+		$newest_excess = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i ORDER BY id DESC LIMIT 1 OFFSET %d', $table, $max_rows ) );
 		if ( $newest_excess ) {
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id <= %d", $newest_excess ) );
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id <= %d', $table, $newest_excess ) );
 		}
-		// phpcs:enable
 	}
 
 	/** @return array<int, object> */
 	public static function recent( int $limit = 20, int $offset = 0 ): array {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", $limit, $offset ) );
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d', self::table(), $limit, $offset ) );
 	}
 
 	public static function count(): int {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::table() ) );
 	}
 
 	public static function clear(): void {
 		global $wpdb;
-		$table = self::table();
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The table name comes from the trusted WordPress prefix.
-		$wpdb->query( "DELETE FROM {$table}" );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table() ) );
 	}
 }

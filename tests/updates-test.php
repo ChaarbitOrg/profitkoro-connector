@@ -28,7 +28,7 @@ function register_activation_hook( string $file, $callback ): void {}
 function register_deactivation_hook( string $file, $callback ): void {}
 
 function plugin_basename( string $file ): string {
-	return 'profitkoro-connector/profitkoro-connector.php';
+	return 'profitkoro/profitkoro.php';
 }
 
 function is_wp_error( $value ): bool {
@@ -70,9 +70,9 @@ function wp_remote_retrieve_body( array $response ): string {
 	return $response['body'];
 }
 
-require dirname( __DIR__ ) . '/profitkoro-connector.php';
+require dirname( __DIR__ ) . '/profitkoro.php';
 
-const FILE       = 'profitkoro-connector/profitkoro-connector.php';
+const FILE       = 'profitkoro/profitkoro.php';
 const REPOSITORY = 'https://github.com/ChaarbitOrg/profitkoro-connector';
 $installed       = ProfitKoro\Connector\VERSION;
 
@@ -81,9 +81,9 @@ $location       = REPOSITORY . '/releases/tag/v9.1.0';
 
 $offer = Updates::offer( false, [], FILE );
 check( '9.1.0' === $offer['version'], 'The latest release is offered.' );
-check( REPOSITORY . '/releases/download/v9.1.0/profitkoro-connector.zip' === $offer['package'], 'The release file is downloaded.' );
+check( REPOSITORY . '/releases/download/v9.1.0/profitkoro.zip' === $offer['package'], 'The release file is downloaded.' );
 check( [ '7.0', '8.2' ] === [ $offer['requires'], $offer['requires_php'] ], 'Requirements come from the new version.' );
-check( str_ends_with( $fetched[0], '/v9.1.0/profitkoro-connector.php' ), 'Requirements are read at the release tag.' );
+check( str_ends_with( $fetched[0], '/v9.1.0/profitkoro.php' ), 'Requirements are read at the release tag.' );
 
 check( false === Updates::offer( false, [], 'another/another.php' ), 'Other plugins hosted on GitHub are left alone.' );
 
@@ -94,10 +94,10 @@ foreach ( [ null, '', 'https://github.com/login', REPOSITORY . '/releases/tag/v9
 $location = REPOSITORY . '/releases/tag/v9.1.0';
 $source   = [ 'code' => 404, 'body' => '' ];
 check( $installed === Updates::offer( false, [], FILE )['version'], 'A release that cannot be read is not offered.' );
-check( Updates::details( false, 'plugin_information', (object) [ 'slug' => 'profitkoro-connector' ] ) instanceof WP_Error, 'Missing details are reported.' );
+check( Updates::details( false, 'plugin_information', (object) [ 'slug' => 'profitkoro' ] ) instanceof WP_Error, 'Missing details are reported.' );
 
 $source = [ 'code' => 200, 'body' => ' * Requires PHP: 8.2' ];
-$info   = Updates::details( false, 'plugin_information', (object) [ 'slug' => 'profitkoro-connector' ] );
+$info   = Updates::details( false, 'plugin_information', (object) [ 'slug' => 'profitkoro' ] );
 check( '9.1.0' === $info->version && str_contains( $info->sections['changelog'], '/releases/tag/v9.1.0' ), 'Details link to the release notes.' );
 check( false === Updates::details( false, 'plugin_information', (object) [ 'slug' => 'woocommerce' ] ), 'Details of other plugins are left alone.' );
 check( false === Updates::details( false, 'query_plugins', (object) [] ), 'Plugin searches are left alone.' );

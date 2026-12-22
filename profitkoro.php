@@ -10,7 +10,9 @@
  * WC requires at least: 9.0
  * WC tested up to:   11.0
  * Author:            Chaarbit
- * Text Domain:       profitkoro-connector
+ * License:           GPLv2 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       profitkoro
  * Update URI:        https://github.com/ChaarbitOrg/profitkoro-connector
  */
 
@@ -72,7 +74,7 @@ add_action(
 				'admin_notices',
 				static function (): void {
 					echo '<div class="notice notice-error"><p>'
-						. esc_html__( 'The ProfitKoro plugin requires WooCommerce to be active.', 'profitkoro-connector' )
+						. esc_html__( 'The ProfitKoro plugin requires WooCommerce to be active.', 'profitkoro' )
 						. '</p></div>';
 				}
 			);

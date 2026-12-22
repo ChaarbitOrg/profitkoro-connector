@@ -121,7 +121,7 @@ class Transmitter {
 		}
 
 		if ( 401 === $code ) {
-			Health::record_failure( new \WP_Error( ConnectionTest::REJECTED, __( 'ProfitKoro rejected this store key or signing secret.', 'profitkoro-connector' ) ) );
+			Health::record_failure( new \WP_Error( ConnectionTest::REJECTED, __( 'ProfitKoro rejected this store key or signing secret.', 'profitkoro' ) ) );
 			self::retry_later( $payload, $attempt, $code, $message );
 			return;
 		}

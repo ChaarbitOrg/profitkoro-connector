@@ -20,7 +20,7 @@ function check( bool $condition, string $message ): void {
 $root = sys_get_temp_dir() . '/profitkoro-integrity-' . bin2hex( random_bytes( 4 ) );
 mkdir( $root . '/includes', 0777, true );
 mkdir( $root . '/assets', 0777, true );
-file_put_contents( $root . '/profitkoro-connector.php', '<?php // main' );
+file_put_contents( $root . '/profitkoro.php', '<?php // main' );
 file_put_contents( $root . '/includes/class-a.php', '<?php // a' );
 file_put_contents( $root . '/assets/admin.js', '// js' );
 file_put_contents( $root . '/README.md', 'docs' );
