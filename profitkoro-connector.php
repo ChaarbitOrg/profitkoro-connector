@@ -48,6 +48,7 @@ require_once PLUGIN_PATH . 'includes/class-payload-builder.php';
 require_once PLUGIN_PATH . 'includes/class-transmitter.php';
 require_once PLUGIN_PATH . 'includes/class-ping.php';
 require_once PLUGIN_PATH . 'includes/class-categories.php';
+require_once PLUGIN_PATH . 'includes/class-products.php';
 require_once PLUGIN_PATH . 'includes/class-connection-test.php';
 require_once PLUGIN_PATH . 'includes/class-health.php';
 require_once PLUGIN_PATH . 'includes/class-integrity.php';
@@ -84,6 +85,7 @@ add_action(
 		Transmitter::init();
 		Ping::init();
 		Categories::init();
+		Products::init();
 		Health::init();
 
 		if ( is_admin() ) {

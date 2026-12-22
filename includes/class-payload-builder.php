@@ -143,7 +143,7 @@ class PayloadBuilder {
 	}
 
 	// Parent categories are included so a campaign on a category also covers its subcategories.
-	private static function product_categories( int $product_id ): array {
+	public static function product_categories( int $product_id ): array {
 		if ( ! $product_id ) {
 			return [];
 		}
@@ -198,7 +198,7 @@ class PayloadBuilder {
 	}
 
 	// The API requires decimal strings to avoid JSON numeric precision loss and retain WooCommerce rounding.
-	private static function money( $value ): string {
+	public static function money( $value ): string {
 		return (string) wc_format_decimal( (float) $value, 2, false );
 	}
 
