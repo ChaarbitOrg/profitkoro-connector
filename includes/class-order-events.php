@@ -187,6 +187,16 @@ class OrderEvents {
 		}
 	}
 
+	public static function resend( WC_Order $order ): bool {
+		if ( ! Settings::is_enabled() || ! self::is_attributed( $order ) ) {
+			return false;
+		}
+		// Without the saved snapshot an unchanged order counts as not sent yet.
+		$order->delete_meta_data( Settings::META_LAST_SNAPSHOT );
+		self::dispatch( $order, 'order.updated' );
+		return true;
+	}
+
 	private static function dispatch( WC_Order $order, string $event_type, ?string $status = null ): void {
 		if ( ! Settings::is_enabled() ) {
 			return;

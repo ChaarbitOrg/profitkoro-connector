@@ -15,6 +15,15 @@ namespace ProfitKoro\Connector {
 		public static function store_key(): string {
 			return 'test-store-key';
 		}
+
+		public const META_CLICK_ID = '_cpa_click_id';
+	}
+
+	class OrderEvents {
+
+		public static function resend( \WC_Order $order ): bool {
+			return 3 !== $order->id;
+		}
 	}
 
 	class Transmitter {
@@ -30,6 +39,7 @@ namespace {
 	use ProfitKoro\Connector\Categories;
 	use ProfitKoro\Connector\Ping;
 	use ProfitKoro\Connector\Products;
+	use ProfitKoro\Connector\Resend;
 	use ProfitKoro\Connector\Transmitter;
 
 	if ( PHP_SAPI !== 'cli' ) {
@@ -39,6 +49,25 @@ namespace {
 	define( 'ABSPATH', __DIR__ . '/' );
 
 	class WP_Error {}
+
+	class WC_Order {
+
+		public function __construct( public int $id ) {}
+	}
+
+	function wc_get_order( int $id ): WC_Order {
+		return new WC_Order( $id );
+	}
+
+	function wc_get_order_statuses(): array {
+		return [ 'wc-processing' => 'Processing' ];
+	}
+
+	function wc_get_orders( array $args ): array {
+		global $order_query;
+		$order_query = $args;
+		return [ 9, 2, 3, 5 ];
+	}
 
 	class WP_Term {
 
@@ -300,10 +329,12 @@ namespace {
 	require_once dirname( __DIR__ ) . '/includes/class-categories.php';
 	require_once dirname( __DIR__ ) . '/includes/class-payload-builder.php';
 	require_once dirname( __DIR__ ) . '/includes/class-products.php';
+	require_once dirname( __DIR__ ) . '/includes/class-resend.php';
 
 	Ping::register_route();
 	Categories::register_route();
 	Products::register_route();
+	Resend::register_route();
 	$expected = [
 		'pk-connector/v1/ping',
 		'cpa-connector/v1/ping',
@@ -313,6 +344,8 @@ namespace {
 		'pk-connector/v1/products',
 		'cpa-connector/v1/product',
 		'cpa-connector/v1/products',
+		'pk-connector/v1/resend-orders',
+		'cpa-connector/v1/resend-orders',
 	];
 	check( $expected === array_keys( $routes ), 'Every route answers at the new and the old address.' );
 
@@ -372,6 +405,19 @@ namespace {
 	check( '2026-01-01 00:00:00' === WP_Query::$args['date_query'][0]['after'], 'Products can be limited to recent changes.' );
 	check( 400 === list_products( [ 'modified_after' => 'not a date' ] )->status, 'An unreadable date is refused.' );
 	check( 401 === Products::handle_list( signed_request( 'x_pk', 'wrong' ) )->status, 'An unsigned list request is refused.' );
+
+	function resend( array $filters ): WP_REST_Response {
+		return Resend::handle( signed_request( 'x_pk', null, (string) json_encode( $filters ) ) );
+	}
+
+	$first = resend( [ 'changed_since' => '2026-01-01T06:00:00+06:00', 'per_page' => 2 ] )->data;
+	check( [ [ '2' ], 3 ] === [ $first['queued'], $first['next_after_id'] ], 'Orders are resent oldest first, without those that cannot be sent.' );
+	$second = resend( [ 'changed_since' => '2026-01-01T06:00:00+06:00', 'after_id' => 3 ] )->data;
+	check( [ [ '5', '9' ], null ] === [ $second['queued'], $second['next_after_id'] ], 'The next page continues after the last order.' );
+	check( '>=' . gmmktime( 0, 0, 0, 1, 1, 2026 ) === $order_query['date_modified'], 'Only orders changed since the date are resent.' );
+	check( in_array( 'trash', $order_query['status'], true ), 'Trashed orders are included.' );
+	check( 400 === resend( [] )->status, 'A resend request without a date is refused.' );
+	check( 401 === Resend::handle( signed_request( 'x_pk', 'wrong' ) )->status, 'An unsigned resend request is refused.' );
 
 	echo 'Platform route tests passed.' . PHP_EOL;
 }

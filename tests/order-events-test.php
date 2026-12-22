@@ -90,6 +90,10 @@ namespace {
 			$this->meta[ $key ] = $value;
 		}
 
+		public function delete_meta_data( string $key ): void {
+			unset( $this->meta[ $key ] );
+		}
+
 		public function save_meta_data(): void {}
 	}
 
@@ -181,6 +185,14 @@ namespace {
 	OrderEvents::on_refund_deleting( false, new WC_Order_Refund( 10 ) );
 	check( [] === sent(), 'A refund deletion another plugin blocked is not sent.' );
 
+	OrderEvents::on_order_saved( 10 );
+	check( [] === sent(), 'An unchanged order is not sent again by itself.' );
+	check( OrderEvents::resend( $order ), 'An unchanged order can be sent again on request.' );
+	$events = sent();
+	check( 1 === count( $events ) && 'order.updated' === $events[0]['event_type'], 'A resent order is sent once.' );
+	OrderEvents::on_order_saved( 10 );
+	check( [] === sent(), 'Saving a resent order does not send it a second time.' );
+
 	$order->set_status( 'trash' );
 	OrderEvents::on_post_trashed( 10 );
 	$events = sent();
@@ -197,6 +209,7 @@ namespace {
 	$orders[11] = new WC_Order( 11, 'processing', '' );
 	OrderEvents::on_status_changed( 11, 'pending', 'processing' );
 	check( [] === sent(), 'Orders without an affiliate click are not sent.' );
+	check( ! OrderEvents::resend( $orders[11] ) && [] === sent(), 'Orders without an affiliate click cannot be resent.' );
 
 	Settings::$enabled = false;
 	$orders[12]        = new WC_Order( 12, 'processing' );

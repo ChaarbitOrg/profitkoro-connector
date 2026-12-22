@@ -58,6 +58,7 @@ require_once PLUGIN_PATH . 'includes/class-integrity.php';
 require_once PLUGIN_PATH . 'includes/class-file-editor-lock.php';
 require_once PLUGIN_PATH . 'includes/class-updates.php';
 require_once PLUGIN_PATH . 'includes/class-order-events.php';
+require_once PLUGIN_PATH . 'includes/class-resend.php';
 require_once PLUGIN_PATH . 'includes/class-admin.php';
 
 add_action(
@@ -92,6 +93,7 @@ add_action(
 		Ping::init();
 		Categories::init();
 		Products::init();
+		Resend::init();
 		Health::init();
 
 		if ( is_admin() ) {
