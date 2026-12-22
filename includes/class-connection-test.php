@@ -76,6 +76,7 @@ class ConnectionTest {
 		update_option( Settings::OPT_SECRET, $secret );
 		update_option( Settings::OPT_CONNECTION, [ 'fingerprint' => Settings::connection_fingerprint(), 'verified_at' => time() ], false );
 		Health::reset();
+		Transmitter::send_waiting_now();
 		return true;
 	}
 }

@@ -20,6 +20,8 @@ class Health {
 
 	public static function init(): void {
 		add_action( self::HOOK, [ __CLASS__, 'check' ] );
+		add_action( self::HOOK, [ Logger::class, 'delete_old' ] );
+		add_action( self::HOOK, [ ClickLog::class, 'delete_excess' ] );
 		if ( ! wp_next_scheduled( self::HOOK ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', self::HOOK );
 		}

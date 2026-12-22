@@ -9,7 +9,14 @@ if ( PHP_SAPI !== 'cli' ) {
 use ProfitKoro\Connector\Transmitter;
 
 define( 'ABSPATH', __DIR__ . '/' );
-$options   = [];
+const DAY_IN_SECONDS    = 86400;
+const MINUTE_IN_SECONDS = 60;
+$options   = [
+	'cpa_connector_store_key' => 'key',
+	'cpa_connector_secret'    => 'secret',
+];
+$requests  = 0;
+$cancelled = [];
 $reply     = null;
 $scheduled = [];
 
@@ -29,7 +36,28 @@ class WP_Error {
 $wpdb = new class() {
 	public string $prefix = 'wp_';
 
+	public array $rows    = [];
+
 	public function insert( string $table, array $row ): bool {
+		$this->rows[ count( $this->rows ) + 1 ] = $row;
+		return true;
+	}
+
+	public function prepare( string $sql, ...$values ): array {
+		return $values;
+	}
+
+	public function get_var( array $values ): ?int {
+		foreach ( array_reverse( $this->rows, true ) as $id => $row ) {
+			if ( $row['event_id'] === $values[0] ) {
+				return $id;
+			}
+		}
+		return null;
+	}
+
+	public function update( string $table, array $row, array $where ): bool {
+		$this->rows[ $where['id'] ] = $row;
 		return true;
 	}
 };
@@ -92,7 +120,8 @@ function wc_get_order( $order_id ) {
 }
 
 function wp_remote_post( string $url, array $args ) {
-	global $reply;
+	global $reply, $requests;
+	++$requests;
 	return $reply;
 }
 
@@ -112,6 +141,32 @@ function as_schedule_single_action( int $timestamp, string $hook, array $args, s
 	global $scheduled;
 	$scheduled[] = [ 'delay' => $timestamp - time(), 'attempt' => $args['attempt'] ];
 	return 1;
+}
+
+class ActionScheduler_Store {
+
+	public const STATUS_PENDING = 'pending';
+
+	public function cancel_action( int $id ): void {
+		global $cancelled;
+		$cancelled[] = $id;
+	}
+}
+
+class ActionScheduler {
+
+	public static function store(): ActionScheduler_Store {
+		return new ActionScheduler_Store();
+	}
+}
+
+function as_get_scheduled_actions( array $query ): array {
+	$action = new class() {
+		public function get_args(): array {
+			return [ 'payload' => [], 'attempt' => 12 ];
+		}
+	};
+	return [ 501 => $action, 502 => $action ];
 }
 
 require dirname( __DIR__ ) . '/profitkoro-connector.php';
@@ -140,14 +195,40 @@ $retry = send( [ 'code' => 429, 'body' => '{}', 'headers' => [ 'retry-after' => 
 check( null !== $retry && abs( $retry['delay'] - 1200 ) <= 2, 'Retry-After as a date is honoured.' );
 
 $retry = send( [ 'code' => 429, 'body' => '{}', 'headers' => [ 'retry-after' => '999999' ] ] );
-check( null !== $retry && abs( $retry['delay'] - 21600 ) <= 1, 'Retry-After is capped at the longest delay.' );
+check( null !== $retry && abs( $retry['delay'] - 3600 ) <= 1, 'Retry-After is capped at one hour.' );
 
-check( null === send( [ 'code' => 429, 'body' => '{}', 'headers' => [] ], 5 ), 'Retries still stop after the last attempt.' );
+$waits = [];
+$next  = [ 'attempt' => 0 ];
+while ( null !== ( $next = send( [ 'code' => 503, 'body' => '{}', 'headers' => [] ], $next['attempt'] ) ) ) {
+	$waits[] = (int) round( $next['delay'] / 60 );
+}
+check( [ 1, 15, 60, 60 ] === array_slice( $waits, 0, 4 ), 'Retries start after 1 minute, then 15 minutes, then hourly.' );
+check( [ 60 ] === array_values( array_unique( array_slice( $waits, 2 ) ) ), 'Later retries are hourly.' );
+$hours = array_sum( $waits ) / 60;
+check( $hours > 71 && $hours <= 72, 'Retries go on for three days.' );
 
-check( null === send( [ 'code' => 400, 'body' => '{}', 'headers' => [] ] ), 'A rejected event is not retried.' );
-check( null === send( [ 'code' => 401, 'body' => '{}', 'headers' => [] ] ), 'Rejected credentials are not retried.' );
+foreach ( [ 400, 413, 422 ] as $code ) {
+	check( null === send( [ 'code' => $code, 'body' => '{}', 'headers' => [] ] ), "An invalid event ($code) is not retried." );
+}
+foreach ( [ 401, 403, 404 ] as $code ) {
+	check( null !== send( [ 'code' => $code, 'body' => '{}', 'headers' => [] ] ), "A refusal that can be fixed ($code) is retried." );
+}
 
 $retry = send( [ 'code' => 503, 'body' => '{}', 'headers' => [] ] );
 check( null !== $retry && 1 === $retry['attempt'], 'Server errors are still retried.' );
+
+check( 1 === count( $wpdb->rows ), 'Every try of one event shares one log entry.' );
+send( [ 'code' => 202, 'body' => 'accepted', 'headers' => [] ], 9 );
+check( [ 202, 9 ] === [ $wpdb->rows[1]['http_code'], $wpdb->rows[1]['attempt'] ], 'The log entry shows the latest try.' );
+
+$scheduled = [];
+Transmitter::send_waiting_now();
+check( [ 501, 502 ] === $cancelled, 'Waiting events are moved instead of duplicated.' );
+check( [ [ 'delay' => 0, 'attempt' => 12 ], [ 'delay' => 0, 'attempt' => 12 ] ] === $scheduled, 'Waiting events are sent straight away.' );
+
+$options  = [];
+$requests = 0;
+check( null !== send( [ 'code' => 202, 'body' => '{}', 'headers' => [] ] ), 'An event waits while the plugin is not connected.' );
+check( 0 === $requests, 'Nothing is sent while the plugin is not connected.' );
 
 echo "Delivery retry checks passed.\n";

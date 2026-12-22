@@ -13,7 +13,16 @@ class Transmitter {
 	public const ACTION_HOOK = 'profitkoro_connector_send_event';
 	public const GROUP       = 'profitkoro-connector';
 
-	private const RETRY_DELAYS = [ 60, 300, 900, 3600, 21600 ];
+	private const FIRST_RETRY_DELAYS = [ 60, 900 ];
+	private const HOURLY_DELAY       = 3600;
+	// One minute, 15 minutes, then hourly: together just under three days.
+	private const MAX_RETRIES        = 73;
+
+	// Sending the same bytes again cannot fix these. Any other refusal can pass later, such as
+	// after the merchant corrects the keys or a firewall stops blocking the store.
+	private const INVALID_EVENT_CODES = [ 400, 413, 422 ];
+
+	private const MAX_RESENT_AT_ONCE = 200;
 
 	public static function init(): void {
 		add_action( self::ACTION_HOOK, [ __CLASS__, 'handle' ], 10, 2 );
@@ -43,7 +52,34 @@ class Transmitter {
 		self::handle( $payload, $attempt );
 	}
 
+	// Waiting updates would otherwise sit for up to an hour after the merchant fixes the connection.
+	public static function send_waiting_now(): void {
+		if ( ! function_exists( 'as_get_scheduled_actions' ) ) {
+			return;
+		}
+		$waiting = as_get_scheduled_actions(
+			[
+				'hook'         => self::ACTION_HOOK,
+				'group'        => self::GROUP,
+				'status'       => \ActionScheduler_Store::STATUS_PENDING,
+				'date'         => time() + MINUTE_IN_SECONDS,
+				'date_compare' => '>',
+				'per_page'     => self::MAX_RESENT_AT_ONCE,
+			]
+		);
+		foreach ( $waiting as $action_id => $action ) {
+			// Queued before the old one is cancelled, so an interruption repeats an update instead of losing it.
+			as_schedule_single_action( time(), self::ACTION_HOOK, $action->get_args(), self::GROUP );
+			\ActionScheduler::store()->cancel_action( $action_id );
+		}
+	}
+
 	public static function handle( array $payload, int $attempt = 0 ): void {
+		if ( ! Settings::is_enabled() ) {
+			self::retry_later( $payload, $attempt, 0, 'The plugin is not connected to ProfitKoro.' );
+			return;
+		}
+
 		$body      = wp_json_encode( $payload );
 		$timestamp = (string) time();
 
@@ -86,6 +122,8 @@ class Transmitter {
 
 		if ( 401 === $code ) {
 			Health::record_failure( new \WP_Error( ConnectionTest::REJECTED, __( 'ProfitKoro rejected this store key or signing secret.', 'profitkoro-connector' ) ) );
+			self::retry_later( $payload, $attempt, $code, $message );
+			return;
 		}
 
 		if ( 429 === $code ) {
@@ -93,8 +131,7 @@ class Transmitter {
 			return;
 		}
 
-		// Stop retrying rejected requests; credentials or payload errors require merchant intervention.
-		if ( $code >= 400 && $code < 500 ) {
+		if ( in_array( $code, self::INVALID_EVENT_CODES, true ) ) {
 			Logger::record( $payload['event_id'] ?? '', $payload['event_type'] ?? '', $code, 'permanent failure: ' . $message, $attempt, (int) ( $payload['merchant_order_id'] ?? 0 ) );
 			self::mark_order_synced( $payload, 'failed' );
 			return;
@@ -105,15 +142,19 @@ class Transmitter {
 
 	private static function on_failure( array $payload, int $attempt, int $code, string $message, int $retry_after = 0 ): void {
 		Health::record_failure( new \WP_Error( 'unreachable', 0 === $code ? $message : sprintf( 'HTTP %d', $code ) ) );
+		self::retry_later( $payload, $attempt, $code, $message, $retry_after );
+	}
+
+	private static function retry_later( array $payload, int $attempt, int $code, string $message, int $retry_after = 0 ): void {
 		Logger::record( $payload['event_id'] ?? '', $payload['event_type'] ?? '', $code, $message, $attempt, (int) ( $payload['merchant_order_id'] ?? 0 ) );
 
-		if ( $attempt >= count( self::RETRY_DELAYS ) ) {
+		if ( $attempt >= self::MAX_RETRIES ) {
 			self::mark_order_synced( $payload, 'abandoned' );
 			return;
 		}
 
-		// Waiting as long as the server asks, but never past the longest scheduled delay.
-		$delay = min( max( self::RETRY_DELAYS[ $attempt ], $retry_after ), max( self::RETRY_DELAYS ) );
+		// Waiting as long as the server asks, but never past the hourly delay.
+		$delay = min( max( self::FIRST_RETRY_DELAYS[ $attempt ] ?? self::HOURLY_DELAY, $retry_after ), self::HOURLY_DELAY );
 		if ( function_exists( 'as_schedule_single_action' ) ) {
 			as_schedule_single_action(
 				time() + $delay,

@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class ClickLog {
 
+	private const MAX_ROWS = 60000;
+
 	public static function table(): string {
 		global $wpdb;
 		return $wpdb->prefix . 'profitkoro_clicks';
@@ -56,6 +58,10 @@ class ClickLog {
 			)
 		);
 		// phpcs:enable
+	}
+
+	public static function delete_excess(): void {
+		Logger::keep_newest( self::table(), self::MAX_ROWS );
 	}
 
 	/** @return array<int, object> */
