@@ -79,8 +79,8 @@ class Admin {
 	public static function add_menu(): void {
 		add_submenu_page(
 			'woocommerce',
-			__( 'ProfitKoro Connector', 'profitkoro-connector' ),
-			__( 'ProfitKoro Connector', 'profitkoro-connector' ),
+			__( 'ProfitKoro', 'profitkoro-connector' ),
+			__( 'ProfitKoro', 'profitkoro-connector' ),
 			'manage_woocommerce',
 			self::PAGE_SLUG,
 			[ __CLASS__, 'render_page' ]
@@ -101,7 +101,7 @@ class Admin {
 			}
 			printf(
 				'<div class="notice notice-warning"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
-				esc_html__( 'ProfitKoro Connector is not set up.', 'profitkoro-connector' ),
+				esc_html__( 'ProfitKoro is not set up.', 'profitkoro-connector' ),
 				esc_html__( 'Affiliate orders from this store are not being tracked.', 'profitkoro-connector' ),
 				esc_url( self::page_url() ),
 				esc_html__( 'Finish setup', 'profitkoro-connector' )
@@ -119,7 +119,7 @@ class Admin {
 			: sprintf( __( 'Order updates from this store are not reaching ProfitKoro. Last error: %s', 'profitkoro-connector' ), (string) ( $state['message'] ?? '' ) );
 		printf(
 			'<div class="notice notice-error"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>',
-			esc_html__( 'ProfitKoro Connector has a connection problem.', 'profitkoro-connector' ),
+			esc_html__( 'This store cannot connect to ProfitKoro.', 'profitkoro-connector' ),
 			esc_html( $detail ),
 			esc_url( add_query_arg( 'setup', '1', self::page_url() ) ),
 			esc_html__( 'Run setup again', 'profitkoro-connector' )
@@ -208,7 +208,7 @@ class Admin {
 		$tab = sanitize_key( $_GET['tab'] ?? 'overview' );
 		?>
 		<div class="wrap pk">
-			<h1><?php esc_html_e( 'ProfitKoro Connector', 'profitkoro-connector' ); ?></h1>
+			<h1><?php esc_html_e( 'ProfitKoro', 'profitkoro-connector' ); ?></h1>
 			<hr class="wp-header-end" />
 			<?php
 			if ( $verified && isset( $_GET['connected'] ) ) {
@@ -304,7 +304,7 @@ class Admin {
 			'settings' => __( 'Settings', 'profitkoro-connector' ),
 		];
 		?>
-		<nav class="pk-tabs" aria-label="<?php esc_attr_e( 'ProfitKoro Connector sections', 'profitkoro-connector' ); ?>">
+		<nav class="pk-tabs" aria-label="<?php esc_attr_e( 'ProfitKoro sections', 'profitkoro-connector' ); ?>">
 			<?php foreach ( $tabs as $key => $label ) : ?>
 				<a href="<?php echo esc_url( add_query_arg( 'tab', $key, self::page_url() ) ); ?>" <?php echo $key === $active ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
 			<?php endforeach; ?>

@@ -50,7 +50,7 @@ class Updates {
 		}
 
 		return (object) [
-			'name'          => 'ProfitKoro Connector',
+			'name'          => 'ProfitKoro',
 			'slug'          => self::SLUG,
 			'version'       => $release['version'],
 			'author'        => 'Chaarbit',

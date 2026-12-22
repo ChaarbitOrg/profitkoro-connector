@@ -1,4 +1,4 @@
-# ProfitKoro Connector
+# ProfitKoro
 
 This WordPress plugin connects your WooCommerce store to [ProfitKoro](https://profitkoro.com). Orders that come from ProfitKoro affiliates are then tracked automatically.
 
@@ -19,7 +19,7 @@ Your site should run WordPress 6.8 or newer, WooCommerce 9.0 or newer and PHP 8.
 
 ## 2. Connect your store
 
-1. In WordPress, go to **WooCommerce → ProfitKoro Connector**.
+1. In WordPress, go to **WooCommerce → ProfitKoro**.
 2. In your ProfitKoro merchant panel, open **Store connection** and copy your **Store key** and **Signing secret**.
 3. Paste both into the plugin and click **Continue**.
 4. Wait a few seconds. When you see **Congratulations!**, click **Finish**. That's it.
@@ -40,7 +40,7 @@ If something goes wrong, for example setup isn't finished or your store can't re
 
 When a new version is out, WordPress shows it on the **Plugins** page. Click **Update now**. Your settings are kept.
 
-To get new versions automatically, click **Enable auto-updates** next to ProfitKoro Connector on the same page.
+To get new versions automatically, click **Enable auto-updates** next to ProfitKoro on the same page.
 
 If you have version 1.7.0 or older, update by hand once: download **profitkoro-connector.zip**, upload it the same way as before and choose **Replace current with uploaded**.
 

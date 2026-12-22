@@ -44,7 +44,7 @@ class FileEditorLock {
 			wp_send_json_error(
 				[
 					'code'    => 'profitkoro_connector_locked',
-					'message' => __( 'ProfitKoro Connector files cannot be edited.', 'profitkoro-connector' ),
+					'message' => __( 'ProfitKoro plugin files cannot be edited.', 'profitkoro-connector' ),
 				],
 				403
 			);
@@ -53,7 +53,7 @@ class FileEditorLock {
 
 	private static function refuse_page(): void {
 		wp_die(
-			esc_html__( 'ProfitKoro Connector files cannot be edited.', 'profitkoro-connector' ),
+			esc_html__( 'ProfitKoro plugin files cannot be edited.', 'profitkoro-connector' ),
 			'',
 			[
 				'response'  => 403,

@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       ProfitKoro Connector
+ * Plugin Name:       ProfitKoro
  * Plugin URI:        https://github.com/ChaarbitOrg/profitkoro-connector
  * Description:       Connects WooCommerce affiliate orders, refunds, and shipment tracking to ProfitKoro.
  * Version:           1.7.0
@@ -72,7 +72,7 @@ add_action(
 				'admin_notices',
 				static function (): void {
 					echo '<div class="notice notice-error"><p>'
-						. esc_html__( 'ProfitKoro Connector requires WooCommerce to be active.', 'profitkoro-connector' )
+						. esc_html__( 'The ProfitKoro plugin requires WooCommerce to be active.', 'profitkoro-connector' )
 						. '</p></div>';
 				}
 			);
