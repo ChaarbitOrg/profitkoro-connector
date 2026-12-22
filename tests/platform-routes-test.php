@@ -83,6 +83,26 @@ namespace {
 		public function is_in_stock(): bool {
 			return true;
 		}
+
+		public function is_on_sale(): bool {
+			return 1 === $this->id;
+		}
+
+		public function get_sku(): string {
+			return 'SKU-' . $this->id;
+		}
+
+		public function get_regular_price(): string {
+			return '' === $this->price ? '' : (string) ( (float) $this->price * 2 );
+		}
+
+		public function get_image_id(): int {
+			return 1 === $this->id ? 77 : 0;
+		}
+
+		public function get_date_modified(): DateTime {
+			return new DateTime( '2026-01-02T03:04:05+06:00' );
+		}
 	}
 
 	class WC_Product_Variable extends WC_Product {
@@ -93,6 +113,10 @@ namespace {
 
 		public function get_variation_price( string $end ): string {
 			return 'min' === $end ? '500' : '900';
+		}
+
+		public function get_variation_regular_price( string $end ): string {
+			return 'min' === $end ? '600' : '1000';
 		}
 	}
 
@@ -109,6 +133,52 @@ namespace {
 	}
 
 	const OBJECT = 'OBJECT';
+
+	function wp_get_attachment_image_url( int $id, string $size ): string {
+		return "https://shop.test/$id-$size.jpg";
+	}
+
+	function add_filter( string $hook, callable $callback, int $priority, int $args ): void {
+		global $filters;
+		$filters[ $hook ] = $callback;
+	}
+
+	function remove_filter( string $hook, callable $callback, int $priority ): void {
+		global $filters;
+		unset( $filters[ $hook ] );
+	}
+
+	class TestDatabase {
+
+		public string $posts = 'wp_posts';
+
+		public function prepare( string $sql, int $value ): string {
+			return str_replace( '%d', (string) $value, $sql );
+		}
+	}
+
+	$wpdb    = new TestDatabase();
+	$filters = [];
+
+	class WP_Query {
+
+		public static array $args  = [];
+		public static string $where = '';
+		public array $posts;
+
+		public function __construct( array $args ) {
+			global $filters;
+			self::$args  = $args;
+			self::$where = $filters['posts_where']( '', $this );
+			$after       = preg_match( '/ID > (\d+)/', self::$where, $match ) ? (int) $match[1] : 0;
+			$ids         = array_filter( [ 1, 2, 4 ], static fn( int $id ): bool => $id > $after );
+			$this->posts = array_map( static fn( int $id ): WP_Post => new WP_Post( $id ), array_slice( array_values( $ids ), 0, $args['posts_per_page'] ) );
+		}
+
+		public function get( string $name ) {
+			return self::$args[ $name ] ?? '';
+		}
+	}
 
 	class WP_Post {
 
@@ -240,7 +310,9 @@ namespace {
 		'pk-connector/v1/categories',
 		'cpa-connector/v1/categories',
 		'pk-connector/v1/product',
+		'pk-connector/v1/products',
 		'cpa-connector/v1/product',
+		'cpa-connector/v1/products',
 	];
 	check( $expected === array_keys( $routes ), 'Every route answers at the new and the old address.' );
 
@@ -266,6 +338,9 @@ namespace {
 		[ 34 => 2, 12 => 1 ] === array_column( $product['categories'], 'depth', 'id' ),
 		'A product carries its category and the parent category.'
 	);
+	check( [ '2000.00', true ] === [ $product['regular_price_min'], $product['on_sale'] ], 'A product on sale carries its regular price.' );
+	check( 'https://shop.test/77-woocommerce_single.jpg' === $product['image_url'], 'A product carries its image.' );
+	check( '2026-01-01T21:04:05+00:00' === $product['modified_at'], 'The last change is reported in UTC.' );
 	$shirt = look_up( 'https://shop.test/product/shirt/' )->data['product'];
 	check( [ '434.78', '782.61' ] === [ $shirt['price_min'], $shirt['price_max'] ], 'A product with options carries its price range.' );
 	check( null === look_up( 'https://shop.test/product/unpriced/' )->data['product']['price_min'], 'A product without a price has none.' );
@@ -277,6 +352,26 @@ namespace {
 	}
 	check( 400 === Products::handle( signed_request( 'x_pk' ) )->status, 'A request without a link is refused.' );
 	check( 401 === Products::handle( signed_request( 'x_pk', 'wrong' ) )->status, 'An unsigned product request is refused.' );
+
+	function list_products( array $filters ): WP_REST_Response {
+		return Products::handle_list( signed_request( 'x_pk', null, (string) json_encode( $filters ) ) );
+	}
+
+	$first = list_products( [ 'per_page' => 2 ] )->data;
+	check( [ '1', '2' ] === array_column( $first['products'], 'product_id' ), 'A page holds the requested number of products.' );
+	check( 2 === $first['next_after_id'], 'A page says where the next one starts.' );
+	$second = list_products( [ 'per_page' => 2, 'after_id' => $first['next_after_id'] ] )->data;
+	check( [ '4' ] === array_column( $second['products'], 'product_id' ), 'The next page continues after the last product.' );
+	check( null === $second['next_after_id'], 'The last page has no next page.' );
+	check( null === $second['products'][0]['image_url'], 'A product without an image has none.' );
+	check( [] === $filters, 'The paging filter does not stay active.' );
+
+	list_products( [ 'per_page' => 5000, 'category_id' => 12, 'modified_after' => '2026-01-01T06:00:00+06:00' ] );
+	check( 101 === WP_Query::$args['posts_per_page'], 'A page is limited to 100 products.' );
+	check( [ 12 ] === WP_Query::$args['tax_query'][1]['terms'], 'Products can be limited to a category.' );
+	check( '2026-01-01 00:00:00' === WP_Query::$args['date_query'][0]['after'], 'Products can be limited to recent changes.' );
+	check( 400 === list_products( [ 'modified_after' => 'not a date' ] )->status, 'An unreadable date is refused.' );
+	check( 401 === Products::handle_list( signed_request( 'x_pk', 'wrong' ) )->status, 'An unsigned list request is refused.' );
 
 	echo 'Platform route tests passed.' . PHP_EOL;
 }
