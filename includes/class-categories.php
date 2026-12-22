@@ -56,12 +56,14 @@ class Categories {
 			if ( ! $term instanceof WP_Term ) {
 				continue;
 			}
+			$link         = get_term_link( $term );
 			$categories[] = [
 				'id'     => (string) $term->term_id,
 				'name'   => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
 				'slug'   => $term->slug,
 				'parent' => $term->parent ? (string) $term->parent : null,
 				'count'  => (int) $term->count,
+				'url'    => is_string( $link ) ? $link : null,
 			];
 		}
 

@@ -120,5 +120,11 @@ namespace {
 	check( 401 === Ping::authenticate( signed_request( 'x_pk', 'wrong' ) )->status, 'A wrong signature is refused.' );
 	check( 401 === Ping::authenticate( signed_request( 'x_other' ) )->status, 'A request without signature headers is refused.' );
 
+	$answer = Categories::handle( signed_request( 'x_pk' ) )->data;
+	$links  = array_column( $answer['categories'], 'url', 'id' );
+	check( 'https://shop.test/product-category/gadgets/' === $links['12'], 'A category carries its page address.' );
+	check( 'https://shop.test/product-category/chargers/' === $links['34'], 'A subcategory carries its own page address.' );
+	check( null === $links['56'], 'A category without a page has no address.' );
+
 	echo 'Platform route tests passed.' . PHP_EOL;
 }
