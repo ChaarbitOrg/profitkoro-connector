@@ -59,11 +59,11 @@ class Transmitter {
 				'timeout'     => 15,
 				'redirection' => 0,
 				'headers'     => [
-					'Content-Type'            => 'application/json',
-					'X-CPA-Store-Key'         => Settings::store_key(),
-					'X-CPA-Timestamp'         => $timestamp,
-					'X-CPA-Signature'         => self::sign( $timestamp, $body ),
-					'X-CPA-Connector-Version' => VERSION,
+					'Content-Type'           => 'application/json',
+					'X-PK-Store-Key'         => Settings::store_key(),
+					'X-PK-Timestamp'         => $timestamp,
+					'X-PK-Signature'         => self::sign( $timestamp, $body ),
+					'X-PK-Connector-Version' => VERSION,
 				],
 				'body'        => $body,
 			]

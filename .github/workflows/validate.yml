@@ -14,6 +14,10 @@ jobs:
         run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
       - name: Test connection setup
         run: php tests/connection-test.php
+      - name: Test click capture
+        run: php tests/click-capture-test.php
+      - name: Test platform routes
+        run: php tests/platform-routes-test.php
       - name: Test order events
         run: php tests/order-events-test.php
       - name: Test order payloads

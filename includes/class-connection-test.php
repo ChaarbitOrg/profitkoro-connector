@@ -36,11 +36,11 @@ class ConnectionTest {
 				'timeout'     => 15,
 				'redirection' => 0,
 				'headers'     => [
-					'Content-Type'            => 'application/json',
-					'X-CPA-Store-Key'         => $store_key,
-					'X-CPA-Timestamp'         => $timestamp,
-					'X-CPA-Signature'         => Transmitter::sign( $timestamp, $body, $secret ),
-					'X-CPA-Connector-Version' => VERSION,
+					'Content-Type'           => 'application/json',
+					'X-PK-Store-Key'         => $store_key,
+					'X-PK-Timestamp'         => $timestamp,
+					'X-PK-Signature'         => Transmitter::sign( $timestamp, $body, $secret ),
+					'X-PK-Connector-Version' => VERSION,
 				],
 				'body'        => $body,
 			]

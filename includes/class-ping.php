@@ -13,9 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Ping {
 
-	// The platform calls this namespace directly; changing it would break store health checks.
-	public const REST_NAMESPACE = 'cpa-connector/v1';
-	public const REST_ROUTE     = '/ping';
+	// The platform calls these namespaces directly; removing either would break store health checks.
+	public const REST_NAMESPACES = [ 'pk-connector/v1', 'cpa-connector/v1' ];
+	public const REST_ROUTE      = '/ping';
 
 	// Match the platform replay window so both directions enforce the same timestamp tolerance.
 	private const MAX_SKEW_SECONDS = 300;
@@ -28,16 +28,18 @@ class Ping {
 	}
 
 	public static function register_route(): void {
-		register_rest_route(
-			self::REST_NAMESPACE,
-			self::REST_ROUTE,
-			[
-				'methods'             => 'POST',
-				'callback'            => [ __CLASS__, 'handle' ],
-				// The platform authenticates with HMAC in handle(), so a WordPress session is not required.
-				'permission_callback' => '__return_true',
-			]
-		);
+		foreach ( self::REST_NAMESPACES as $namespace ) {
+			register_rest_route(
+				$namespace,
+				self::REST_ROUTE,
+				[
+					'methods'             => 'POST',
+					'callback'            => [ __CLASS__, 'handle' ],
+					// The platform authenticates with HMAC in handle(), so a WordPress session is not required.
+					'permission_callback' => '__return_true',
+				]
+			);
+		}
 	}
 
 	public static function handle( WP_REST_Request $request ): WP_REST_Response {
@@ -63,9 +65,9 @@ class Ping {
 		}
 
 		$body      = (string) $request->get_body();
-		$timestamp = (string) $request->get_header( 'x_cpa_timestamp' );
-		$signature = (string) $request->get_header( 'x_cpa_signature' );
-		$store_key = (string) $request->get_header( 'x_cpa_store_key' );
+		$timestamp = self::signed_header( $request, 'timestamp' );
+		$signature = self::signed_header( $request, 'signature' );
+		$store_key = self::signed_header( $request, 'store_key' );
 
 		if ( ! hash_equals( Settings::store_key(), $store_key ) ) {
 			return self::answer( 'bad_signature', 'The platform called with a different store key than this plugin has.', 401 );
@@ -77,6 +79,10 @@ class Ping {
 			return self::answer( 'bad_signature', 'Ping signature does not match this plugin\'s secret.', 401 );
 		}
 		return null;
+	}
+
+	private static function signed_header( WP_REST_Request $request, string $name ): string {
+		return (string) ( $request->get_header( 'x_pk_' . $name ) ?? $request->get_header( 'x_cpa_' . $name ) );
 	}
 
 	private static function send_reply( string $ping_id ): WP_REST_Response {
@@ -97,11 +103,11 @@ class Ping {
 				'timeout'     => self::REPLY_TIMEOUT_SECONDS,
 				'redirection' => 0,
 				'headers'     => [
-					'Content-Type'            => 'application/json',
-					'X-CPA-Store-Key'         => Settings::store_key(),
-					'X-CPA-Timestamp'         => $timestamp,
-					'X-CPA-Signature'         => Transmitter::sign( $timestamp, (string) $body ),
-					'X-CPA-Connector-Version' => VERSION,
+					'Content-Type'           => 'application/json',
+					'X-PK-Store-Key'         => Settings::store_key(),
+					'X-PK-Timestamp'         => $timestamp,
+					'X-PK-Signature'         => Transmitter::sign( $timestamp, (string) $body ),
+					'X-PK-Connector-Version' => VERSION,
 				],
 				'body'        => $body,
 			]

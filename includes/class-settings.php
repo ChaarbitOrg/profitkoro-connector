@@ -21,7 +21,9 @@ class Settings {
 	// Retain the token so the platform can enforce its attribution window using the original click time.
 	public const COOKIE_DAYS = 90;
 
-	public const COOKIE_NAME = 'cpa_click';
+	public const COOKIE_NAME = 'pk_click';
+	// Versions before 1.8.0 saved clicks under this name; those cookies stay valid for up to 90 days.
+	public const LEGACY_COOKIE_NAME = 'cpa_click';
 
 	// Private meta keys keep attribution fields out of the generic custom-field editor.
 	public const META_CLICK_ID       = '_cpa_click_id';

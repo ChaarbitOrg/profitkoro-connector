@@ -21,16 +21,18 @@ class Categories {
 	}
 
 	public static function register_route(): void {
-		register_rest_route(
-			Ping::REST_NAMESPACE,
-			self::REST_ROUTE,
-			[
-				'methods'             => 'POST',
-				'callback'            => [ __CLASS__, 'handle' ],
-				// Signed by the platform and checked in handle(), like the ping route.
-				'permission_callback' => '__return_true',
-			]
-		);
+		foreach ( Ping::REST_NAMESPACES as $namespace ) {
+			register_rest_route(
+				$namespace,
+				self::REST_ROUTE,
+				[
+					'methods'             => 'POST',
+					'callback'            => [ __CLASS__, 'handle' ],
+					// Signed by the platform and checked in handle(), like the ping route.
+					'permission_callback' => '__return_true',
+				]
+			);
+		}
 	}
 
 	public static function handle( WP_REST_Request $request ): WP_REST_Response {

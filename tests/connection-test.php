@@ -93,10 +93,10 @@ function wp_remote_post( string $url, array $args ) {
 	check( ! isset( $body['merchant_order_id'] ), 'Setup must not contain an order.' );
 	check( 'https://shop.example/' === $body['site_url'], 'Setup must identify the site it was sent from.' );
 	$headers = $args['headers'];
-	check( 'test-store-key' === $headers['X-CPA-Store-Key'], 'Store key must remain in the signed request headers.' );
+	check( 'test-store-key' === $headers['X-PK-Store-Key'], 'Store key must remain in the signed request headers.' );
 	check( hash_equals(
-		hash_hmac( 'sha256', $headers['X-CPA-Timestamp'] . '.' . $args['body'], 'test-secret' ),
-		$headers['X-CPA-Signature']
+		hash_hmac( 'sha256', $headers['X-PK-Timestamp'] . '.' . $args['body'], 'test-secret' ),
+		$headers['X-PK-Signature']
 	), 'Request signature must cover the exact transmitted bytes.' );
 	return $reply;
 }

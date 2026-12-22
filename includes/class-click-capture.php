@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class ClickCapture {
 
-	public const QUERY_PARAM = 'cpa_click';
+	public const QUERY_PARAM        = 'pk_click';
+	public const LEGACY_QUERY_PARAM = 'cpa_click';
 
 	public const REASON_NO_COOKIE = 'no_cookie';
 	public const REASON_MALFORMED = 'malformed_token';
@@ -27,7 +28,7 @@ class ClickCapture {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Affiliate landing requests cannot carry a WordPress nonce.
-		$raw = isset( $_GET[ self::QUERY_PARAM ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::QUERY_PARAM ] ) ) : '';
+		$raw = self::first_value( $_GET, self::QUERY_PARAM, self::LEGACY_QUERY_PARAM );
 		if ( '' === $raw ) {
 			return;
 		}
@@ -40,6 +41,20 @@ class ClickCapture {
 
 		self::store( $raw, '' );
 		ClickLog::record( $raw, self::landing_path() );
+	}
+
+	private static function first_value( array $source, string $name, string $legacy_name ): string {
+		foreach ( [ $name, $legacy_name ] as $key ) {
+			$value = isset( $source[ $key ] ) ? sanitize_text_field( wp_unslash( $source[ $key ] ) ) : '';
+			if ( '' !== $value ) {
+				return $value;
+			}
+		}
+		return '';
+	}
+
+	private static function saved_value(): string {
+		return self::first_value( $_COOKIE, Settings::COOKIE_NAME, Settings::LEGACY_COOKIE_NAME );
 	}
 
 	private static function landing_path(): string {
@@ -80,9 +95,7 @@ class ClickCapture {
 	}
 
 	public static function current_token(): string {
-		$raw = isset( $_COOKIE[ Settings::COOKIE_NAME ] )
-			? sanitize_text_field( wp_unslash( $_COOKIE[ Settings::COOKIE_NAME ] ) )
-			: '';
+		$raw = self::saved_value();
 
 		return self::is_valid_token( $raw ) ? $raw : '';
 	}
@@ -91,9 +104,7 @@ class ClickCapture {
 		if ( '' !== self::current_token() ) {
 			return '';
 		}
-		$raw = isset( $_COOKIE[ Settings::COOKIE_NAME ] )
-			? sanitize_text_field( wp_unslash( $_COOKIE[ Settings::COOKIE_NAME ] ) )
-			: '';
+		$raw = self::saved_value();
 
 		if ( str_starts_with( $raw, 'invalid:' ) ) {
 			return substr( $raw, strlen( 'invalid:' ) );
