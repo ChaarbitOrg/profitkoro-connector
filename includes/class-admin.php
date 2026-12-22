@@ -51,7 +51,7 @@ class Admin {
 			return;
 		}
 
-		$new = esc_url_raw( trim( (string) wp_unslash( $_POST['profitkoro_shipment_tracking_url'] ) ) );
+		$new = esc_url_raw( wp_unslash( $_POST['profitkoro_shipment_tracking_url'] ) );
 
 		// Reject invalid tracking links because the platform uses them to verify shipment claims.
 		if ( '' !== $new && ! wp_http_validate_url( $new ) ) {
